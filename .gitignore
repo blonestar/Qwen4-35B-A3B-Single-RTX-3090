@@ -1,0 +1,6 @@
+.env
+logs/
+__pycache__/
+*.part
+*.gguf
+*.tar.gz

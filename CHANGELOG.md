@@ -1,0 +1,8 @@
+# Changelog
+
+## 0.1.0 – 2026-12-04
+- First public version.
+- `start.sh` with three tested profiles: `agent` (64K, vision, ~190 tok/s, UD-IQ4_XS fully on the GPU with MTP, default), `long` (256K, vision, ~100 tok/s, UD-Q4_K_XL), `max` (1M, no vision, UD-Q4_K_XL).
+- Thinking capped with `--reasoning-budget` (default 2048 tokens) so coding agents don't spend minutes per step.
+- `download.py --quant UD-IQ4_XS|UD-Q4_K_XL|all`: exact tested files (size + SHA256 hard-coded; the second shard is identical in both quants and is stored once via hard link), skips files already downloaded, progress output, falls back to `main` if the pinned Hugging Face revision disappears.
+- README with measured results, requirements, quick start and an AI-agent setup prompt; full numbers in `results/RESULTS.md`.
