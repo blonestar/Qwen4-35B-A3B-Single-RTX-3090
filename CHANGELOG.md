@@ -1,7 +1,11 @@
 # Changelog
 
+## 0.1.2 – 2026-12-07
+- README: shorter coding-agent prompt (reads context size and vision support from the server; no image input for `max`); `CTX` note.
+
 ## 0.1.1 – 2026-12-07
 - README: prompt for connecting a coding agent (DeepSeek Harness and other OpenAI-compatible clients) with the server's real context size and a sane max output, so long agent sessions compact instead of hitting the context limit.
+- `results/RESULTS.md`: new s7/s8 rows (UD-IQ4_XS at 128K/192K/256K, q4_0 KV cache); not shipped as profiles yet.
 
 ## 0.1.0 – 2026-12-04
 - First public version.

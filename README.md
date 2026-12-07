@@ -58,7 +58,7 @@ curl http://127.0.0.1:18030/v1/chat/completions -H 'Content-Type: application/js
   -d '{"model":"qwen4-35b-a3b","messages":[{"role":"user","content":"Hello!"}]}'
 ```
 
-Any OpenAI-compatible client works: base URL `http://127.0.0.1:18030/v1`, model `qwen4-35b-a3b`, any API key. The server listens only on localhost; to use it from another computer, tunnel it (`ssh -N -L 18030:127.0.0.1:18030 user@host`) instead of exposing the port.
+Any OpenAI-compatible client works: base URL `http://127.0.0.1:18030/v1`, model `qwen4-35b-a3b`, any API key. The server listens only on localhost; to use it from another computer (or connect a client there), tunnel it (`ssh -N -L 18030:127.0.0.1:18030 user@host`) instead of exposing the port.
 
 ## Setup with an AI coding agent
 
@@ -84,31 +84,22 @@ Ask me before installing system packages, stopping any running program, or using
 6. Do not expose the server outside localhost and do not change any other configuration.
 ```
 
-## Connect a coding agent (DeepSeek Harness, opencode, …)
+## Connect a coding agent
 
-Agents send long conversations and ask for long answers. If the client does not know the server's real context size, a long session runs into the limit and the answer is cut off ("output token limit reached"). Paste this into a coding agent on the machine where the client runs:
+The client must know the server's real context size, otherwise long sessions get cut off. Paste this into a coding agent on the machine where the client runs:
 
 ```text
-Connect my coding agent/client (DeepSeek Harness or another OpenAI-compatible client) to my local
-Qwen4-35B-A3B llama.cpp server. Base URL: http://127.0.0.1:18030/v1 (if the server is on another
-computer, I will open an SSH tunnel to that port first). Model id: qwen4-35b-a3b. Any API key works.
+Connect my coding client (DeepSeek Harness, opencode or another OpenAI-compatible client) to my
+local llama.cpp server: base URL http://127.0.0.1:18030/v1, model qwen4-35b-a3b, any API key.
 
-1. Find the client's config file and show me its path. Back it up before changing anything.
-2. Read the server's context size: GET http://127.0.0.1:18030/props ->
-   default_generation_settings.n_ctx.
-3. Add (or update) one model entry, leaving all other providers and models unchanged:
-   - OpenAI-compatible chat completions API, model id qwen4-35b-a3b
-   - context window = n_ctx from step 2
-   - max output tokens = 8192 if n_ctx <= 65536, otherwise 16384
-   - inputs: text and image (the default profiles load vision)
-   - if the client has a compatibility setting for the max-tokens field, use "max_tokens";
-     the server does not support the "developer" role
-   - for DeepSeek Harness: provider api "openai-completions", model fields contextWindow,
-     maxTokens and input [text, image]; compat supportsDeveloperRole false,
-     maxTokensField max_tokens
-4. Make sure automatic conversation compaction is on, if the client has it.
-5. Test: list models (GET /v1/models), send one short chat message through the client,
-   and report the answer and tokens/second.
+1. Back up the client's config file and show me its path. Change only this one model entry.
+2. GET http://127.0.0.1:18030/props and read default_generation_settings.n_ctx and modalities.vision.
+3. Set: context window = n_ctx; max output tokens = 8192 (16384 if n_ctx is above 65536);
+   image input only if vision is true; max-tokens field "max_tokens"; developer role off;
+   automatic compaction on, if the client has it.
+   DeepSeek Harness names: api "openai-completions", contextWindow, maxTokens, input,
+   compat.supportsDeveloperRole false, compat.maxTokensField "max_tokens".
+4. Send one short message through the client and show me the answer.
 ```
 
 ## Profiles
@@ -119,7 +110,7 @@ Set `PROFILE` in `.env`:
 - `long`: 256K context, vision, ~100 tok/s. UD-Q4_K_XL, all experts in RAM plus a 14 GB GPU expert cache, q8 KV cache. For long documents and slightly higher precision.
 - `max`: 1M context, no vision, UD-Q4_K_XL. It works, but a full 1M prompt takes about an hour to read and generates ~8 tok/s.
 
-Optional overrides: `REASONING_BUDGET` (thinking tokens per answer, default 2048, `0` = off), `CTX` (smaller context), `LLAMA_PORT`, `LLAMA_HOST`, `THREADS` (physical CPU cores, default 8). Single GPU only; on multi-GPU machines set `CUDA_VISIBLE_DEVICES`.
+Optional overrides: `REASONING_BUDGET` (thinking tokens per answer, default 2048, `0` = off), `CTX` (smaller context only; larger values are not checked against VRAM), `LLAMA_PORT`, `LLAMA_HOST`, `THREADS` (physical CPU cores, default 8). Single GPU only; on multi-GPU machines set `CUDA_VISIBLE_DEVICES`.
 
 ## Known limits
 

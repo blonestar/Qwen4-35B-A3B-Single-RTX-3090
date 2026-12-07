@@ -1,7 +1,7 @@
 # Benchmark results
 
 Generated from local raw benchmark logs (harness and raw logs not published). RTX 3090 24 GiB, Ryzen 7 5700X, 32 GiB RAM, llama.cpp b12969, Qwen4-35B-A3B UD-Q4_K_XL (labels with `iq4xs`: UD-IQ4_XS).
-Decode = 768-token generation on an empty context (3 runs; first run can be cold); series s5 and s6 add 2 code runs (1500-token HTML game). Retrieval = synthetic records with 3 codes at 10/50/90% depth.
+Decode = 768-token generation on an empty context (3 runs; first run can be cold); series s5–s8 add 2 code runs (1500-token HTML game). Labels with `q4kv` use a q4_0 KV cache. Retrieval = synthetic records with 3 codes at 10/50/90% depth.
 Basic checks: Serbian answer, JSON mode, binary-search code (executed), forced tool call. Arithmetic is listed separately: the model answers correctly but adds an explanation, failing a strict "integer only" format check.
 
 | Configuration | Decode tok/s (runs) | Basic checks | Strict arithmetic | Retrieval (tokens: pass, prefill tok/s, decode@full tok/s) | Vision suite | Peak VRAM MiB |
