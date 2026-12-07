@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.3 – 2026-12-07
+- README: note on the measured 128K/192K `agent` contexts. RESULTS: basic-checks description now lists the image check.
+
 ## 0.1.2 – 2026-12-07
 - README: shorter coding-agent prompt (reads context size and vision support from the server; no image input for `max`); `CTX` note.
 

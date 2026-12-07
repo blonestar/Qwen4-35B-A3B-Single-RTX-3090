@@ -18,6 +18,7 @@ Tested on: RTX 3090 24 GB, Ryzen 7 5700X, 32 GB RAM, Fedora 43, NVIDIA driver 58
 - Vision test: invoice → JSON, counting shapes, reading a bar chart, Serbian text with diacritics, a tiny serial number in a 1280×960 image. ~1–2 s per image.
 - Also checked: Serbian answers, JSON mode, working Python code, tool calls.
 - \* Tested with a 15 GB expert cache; the shipped profile uses 14 GB for a bit more VRAM headroom.
+- Larger contexts for `agent` (128K and 192K, ~185 tok/s) were measured too, but leave under 0.7 GB VRAM free, so they are not profiles yet.
 - All raw numbers, including failed configurations: [results/RESULTS.md](results/RESULTS.md).
 
 **Why it fits:** the model is a Mixture-of-Experts (35B total, ~3B active per token). In `agent`, the slightly smaller UD-IQ4_XS quant fits entirely on the GPU (only the large per-layer token embedding table stays in RAM), and MTP speculative decoding drafts 2 tokens ahead. In `long` and `max`, the experts live in system RAM and a GPU expert cache (`--moe-cache-mib`) keeps the hot ones on the GPU, so the VRAM goes to context.
