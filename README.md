@@ -2,7 +2,7 @@
 
 **Qwen4-35B-A3B on a single RTX 3090 (24 GB).**
 
-Run Qwen4-35B-A3B (Unsloth GGUF) locally with llama.cpp on one 24 GB NVIDIA GPU: ~190 tok/s with 64K context and vision, 256K context at ~100 tok/s, or 1M context if you can wait.
+Run Qwen4-35B-A3B (Unsloth GGUF) locally with llama.cpp on one 24 GB NVIDIA GPU: ~187 tok/s with 128K context and vision, 256K context at ~100 tok/s, or 1M context if you can wait.
 
 Tested on: RTX 3090 24 GB, Ryzen 7 5700X, 32 GB RAM, Fedora 43, NVIDIA driver 580, llama.cpp **b12969** (official Linux x64 CUDA 12.8 build). Linux x64 only (on Windows, use WSL2). Other 24 GB cards and systems should work but are untested.
 
@@ -10,7 +10,8 @@ Tested on: RTX 3090 24 GB, Ryzen 7 5700X, 32 GB RAM, Fedora 43, NVIDIA driver 58
 
 | Profile | Quant | Context | Speed (short prompts) | Full-context test | Vision | Peak VRAM |
 |---|---|---|---|---|---|---|
-| `agent` (default) | UD-IQ4_XS | 64K | ~190 tok/s (code ~199) | 60K tokens ✅, prefill ~18 s, 132 tok/s at full context | ✅ 5/5 | 22.5 GB |
+| `agent` (default) | UD-IQ4_XS | 128K | ~187 tok/s (code ~200) | 128K tokens ✅, prefill ~40 s, 105 tok/s at full context | ✅ 5/5 | 23.1 GB |
+| `agent192` | UD-IQ4_XS | 192K | ~185 tok/s (code ~198) | 190K tokens ✅, prefill ~63 s, 90 tok/s at full context | ✅ 5/5 | 24.05 GB (no desktop) |
 | `long` | UD-Q4_K_XL | 256K | ~100 tok/s* | 240K tokens ✅, prefill ~4 min, 38 tok/s at full context | ✅ 5/5 | 23.7 GB |
 | `max` | UD-Q4_K_XL | 1M | — | 980K tokens ✅, prefill ~67 min, 8 tok/s at full context | — | 21.7 GB |
 
@@ -18,10 +19,9 @@ Tested on: RTX 3090 24 GB, Ryzen 7 5700X, 32 GB RAM, Fedora 43, NVIDIA driver 58
 - Vision test: invoice → JSON, counting shapes, reading a bar chart, Serbian text with diacritics, a tiny serial number in a 1280×960 image. ~1–2 s per image.
 - Also checked: Serbian answers, JSON mode, working Python code, tool calls.
 - \* Tested with a 15 GB expert cache; the shipped profile uses 14 GB for a bit more VRAM headroom.
-- Larger contexts for `agent` (128K and 192K, ~185 tok/s) were measured too, but leave under 0.7 GB VRAM free, so they are not profiles yet.
 - All raw numbers, including failed configurations: [results/RESULTS.md](results/RESULTS.md).
 
-**Why it fits:** the model is a Mixture-of-Experts (35B total, ~3B active per token). In `agent`, the slightly smaller UD-IQ4_XS quant fits entirely on the GPU (only the large per-layer token embedding table stays in RAM), and MTP speculative decoding drafts 2 tokens ahead. In `long` and `max`, the experts live in system RAM and a GPU expert cache (`--moe-cache-mib`) keeps the hot ones on the GPU, so the VRAM goes to context.
+**Why it fits:** the model is a Mixture-of-Experts (35B total, ~3B active per token). In `agent`, the slightly smaller UD-IQ4_XS quant fits entirely on the GPU (only the large per-layer token embedding table stays in RAM), MTP speculative decoding drafts 2 tokens ahead, and a q4_0 KV cache keeps long context small. In `long` and `max`, the experts live in system RAM and a GPU expert cache (`--moe-cache-mib`) keeps the hot ones on the GPU, so the VRAM goes to context.
 
 **Which quant?** UD-IQ4_XS is a bit less precise than UD-Q4_K_XL. It passed the same tests here (basic checks, vision, retrieval), but those tests are simple. If answer quality matters more than speed, use `long`.
 
@@ -107,7 +107,8 @@ local llama.cpp server: base URL http://127.0.0.1:18030/v1, model qwen4-35b-a3b,
 
 Set `PROFILE` in `.env`:
 
-- `agent`: 64K context, vision, ~190 tok/s. UD-IQ4_XS fully on the GPU, MTP speculative decoding (2 draft tokens), q8 KV cache. Fastest; good for coding agents and chat.
+- `agent`: 128K context, vision, ~187 tok/s. UD-IQ4_XS fully on the GPU, MTP speculative decoding (2 draft tokens), q4_0 KV cache. Fastest; good for coding agents and chat. Leaves ~1.5 GB VRAM free, enough for a desktop on the same GPU.
+- `agent192`: the same with 192K context. Leaves only ~0.5 GB free: use it only if nothing else (not even the desktop) runs on the GPU.
 - `long`: 256K context, vision, ~100 tok/s. UD-Q4_K_XL, all experts in RAM plus a 14 GB GPU expert cache, q8 KV cache. For long documents and slightly higher precision.
 - `max`: 1M context, no vision, UD-Q4_K_XL. It works, but a full 1M prompt takes about an hour to read and generates ~8 tok/s.
 
@@ -117,6 +118,7 @@ Optional overrides: `REASONING_BUDGET` (thinking tokens per answer, default 2048
 
 - The first answers after start are slower while the expert cache warms up and the model file is read from disk.
 - A configuration can start fine and still run out of VRAM later (seen with 256K + MTP + 16 CPU layers). Keep some VRAM headroom.
+- The q4_0 KV cache in `agent`/`agent192` passed the same tests (retrieval at full context, vision, basic checks), but those tests are simple. For the most precise long-context work use `long`.
 - q8 KV saves memory but slows generation when the context is really full (at 256K: roughly 38 tok/s, vs ~60 with f16 KV in an earlier test).
 - Thinking is capped at 2048 tokens per answer (`REASONING_BUDGET`). Without a cap, coding agents that enable thinking got single steps of 15–26K tokens (several minutes each). Benchmarks above were run with thinking off; automatic tool choice was not benchmarked.
 

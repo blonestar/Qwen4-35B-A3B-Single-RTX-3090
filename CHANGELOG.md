@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 – 2026-12-07
+- `agent` (default) now has 128K context (was 64K) with a q4_0 KV cache: same speed (~187 tok/s), peaks at 23.1 GB VRAM.
+- New `agent192` profile: 192K context, ~185 tok/s, only for a GPU with nothing else on it (24.05 GB peak).
+- `start.sh`: KV cache type is set per profile.
+
 ## 0.1.3 – 2026-12-07
 - README: note on the measured 128K/192K `agent` contexts. RESULTS: basic-checks description now lists the image check.
 

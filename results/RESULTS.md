@@ -47,6 +47,7 @@ Basic checks: Serbian answer, JSON mode, binary-search code (executed), forced t
 | s7-iq4xs-256k-mtp2-cpu10-vision | 95.1 / 98.3 / 98.3 / 105.9 / 105.6 | 5/5 | 0/1 | 249574: ✅, 1622, 50.3 | 5/5 | 22648 |
 | s8-iq4xs-256k-q4kv-mtp2-cpu4-vision | 134.4 / 134.2 / 133.8 / 145.2 / 144.7 | 5/5 | 1/1 | 249574: ✅, 2123, 61.0 | 5/5 | 23520 |
 | s8-iq4xs-192k-q4kv-mtp2-allgpu-vision | 183.9 / 185.3 / 185.1 / 198.5 / 198.1 | 5/5 | 0/1 | 189573: ✅, 3002, 90.0 | 5/5 | 24050 |
+| s9-iq4xs-128k-q4kv-mtp2-allgpu-vision | 187.0 / 186.5 / 186.7 / 199.8 / 199.6 | 5/5 | 0/1 | 127574: ✅, 3226, 105.1 | 5/5 | 23064 |
 
 ## Startup failures
 

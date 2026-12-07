@@ -33,13 +33,15 @@ mmproj=(--mmproj "$MODEL_DIR/mmproj-BF16.gguf")
 mtp=(--spec-type draft-mtp --spec-draft-n-max 2 --spec-draft-n-min 0 --spec-draft-p-min 0.0 --spec-draft-p-split 0.10 --spec-draft-ngl 99)
 resident_ple=(--lazy-mode off --load-mode none --override-tensor 'per_layer_token_embd.*=CPU')
 case $PROFILE in
-  # ~190 tok/s, 64K context, vision. Smaller UD-IQ4_XS quant, every layer on the GPU, MTP. Peaks at 22.5 GB VRAM. Default.
-  agent) quant=UD-IQ4_XS;  ctx=65536;   ub=512; min_free=22500; profile_args=(--moe-cache-mib 0 "${resident_ple[@]}" "${mtp[@]}" "${mmproj[@]}") ;;
+  # ~187 tok/s, 128K context, vision. Smaller UD-IQ4_XS quant, every layer on the GPU, MTP, q4_0 KV cache. Peaks at 23.1 GB VRAM. Default.
+  agent)    quant=UD-IQ4_XS;  kv=q4_0; ctx=131072;  ub=512; min_free=23100; profile_args=(--moe-cache-mib 0 "${resident_ple[@]}" "${mtp[@]}" "${mmproj[@]}") ;;
+  # Same as agent with 192K context. Peaks at 24.05 GB VRAM: only for a GPU with nothing else on it (no desktop).
+  agent192) quant=UD-IQ4_XS;  kv=q4_0; ctx=196608;  ub=512; min_free=24000; profile_args=(--moe-cache-mib 0 "${resident_ple[@]}" "${mtp[@]}" "${mmproj[@]}") ;;
   # ~100 tok/s, 256K context, vision. Experts in RAM + 14 GB GPU expert cache.
-  long)  quant=UD-Q4_K_XL; ctx=262144;  ub=512; min_free=22000; profile_args=(-cmoe --moe-cache-mib 14000 --load-mode mmap --lazy-mode on "${mmproj[@]}") ;;
+  long)     quant=UD-Q4_K_XL; kv=q8_0; ctx=262144;  ub=512; min_free=22000; profile_args=(-cmoe --moe-cache-mib 14000 --load-mode mmap --lazy-mode on "${mmproj[@]}") ;;
   # 1M context, no vision. Very slow at full length (about 1 hour prefill, ~8 tok/s decode).
-  max)   quant=UD-Q4_K_XL; ctx=1048576; ub=256; min_free=22000; profile_args=(-cmoe --moe-cache-mib 2000 --load-mode mmap --lazy-mode on) ;;
-  *) echo "Unknown PROFILE=$PROFILE (use agent, long or max)" >&2; exit 2 ;;
+  max)      quant=UD-Q4_K_XL; kv=q8_0; ctx=1048576; ub=256; min_free=22000; profile_args=(-cmoe --moe-cache-mib 2000 --load-mode mmap --lazy-mode on) ;;
+  *) echo "Unknown PROFILE=$PROFILE (use agent, agent192, long or max)" >&2; exit 2 ;;
 esac
 model="$MODEL_DIR/$quant/Qwen4-35B-A3B-$quant-00001-of-00002.gguf"
 
@@ -47,7 +49,7 @@ model="$MODEL_DIR/$quant/Qwen4-35B-A3B-$quant-00001-of-00002.gguf"
 # REASONING_BUDGET: max thinking tokens per answer. Agents (e.g. DeepSeek Harness) turn thinking on, and unlimited
 # thinking made single agent steps run 15-26K tokens (minutes). 0 disables thinking, -1 means unlimited.
 args=(-m "$model" --alias qwen4-35b-a3b -ngl 99 -c "${CTX:-$ctx}" -t "${THREADS:-8}" -np 1 -b 512 -ub "$ub"
-  --flash-attn on --cache-type-k q8_0 --cache-type-v q8_0 --fit off
+  --flash-attn on --cache-type-k "$kv" --cache-type-v "$kv" --fit off
   "${profile_args[@]}"
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 --repeat-penalty 1.0
   --reasoning-budget "${REASONING_BUDGET:-2048}" --no-context-shift --jinja
