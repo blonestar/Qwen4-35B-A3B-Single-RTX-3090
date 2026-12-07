@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.1 – 2026-12-07
+- README: prompt for connecting a coding agent (DeepSeek Harness and other OpenAI-compatible clients) with the server's real context size and a sane max output, so long agent sessions compact instead of hitting the context limit.
+
 ## 0.1.0 – 2026-12-04
 - First public version.
 - `start.sh` with three tested profiles: `agent` (64K, vision, ~190 tok/s, UD-IQ4_XS fully on the GPU with MTP, default), `long` (256K, vision, ~100 tok/s, UD-Q4_K_XL), `max` (1M, no vision, UD-Q4_K_XL).

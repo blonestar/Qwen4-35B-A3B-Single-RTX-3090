@@ -84,6 +84,33 @@ Ask me before installing system packages, stopping any running program, or using
 6. Do not expose the server outside localhost and do not change any other configuration.
 ```
 
+## Connect a coding agent (DeepSeek Harness, opencode, …)
+
+Agents send long conversations and ask for long answers. If the client does not know the server's real context size, a long session runs into the limit and the answer is cut off ("output token limit reached"). Paste this into a coding agent on the machine where the client runs:
+
+```text
+Connect my coding agent/client (DeepSeek Harness or another OpenAI-compatible client) to my local
+Qwen4-35B-A3B llama.cpp server. Base URL: http://127.0.0.1:18030/v1 (if the server is on another
+computer, I will open an SSH tunnel to that port first). Model id: qwen4-35b-a3b. Any API key works.
+
+1. Find the client's config file and show me its path. Back it up before changing anything.
+2. Read the server's context size: GET http://127.0.0.1:18030/props ->
+   default_generation_settings.n_ctx.
+3. Add (or update) one model entry, leaving all other providers and models unchanged:
+   - OpenAI-compatible chat completions API, model id qwen4-35b-a3b
+   - context window = n_ctx from step 2
+   - max output tokens = 8192 if n_ctx <= 65536, otherwise 16384
+   - inputs: text and image (the default profiles load vision)
+   - if the client has a compatibility setting for the max-tokens field, use "max_tokens";
+     the server does not support the "developer" role
+   - for DeepSeek Harness: provider api "openai-completions", model fields contextWindow,
+     maxTokens and input [text, image]; compat supportsDeveloperRole false,
+     maxTokensField max_tokens
+4. Make sure automatic conversation compaction is on, if the client has it.
+5. Test: list models (GET /v1/models), send one short chat message through the client,
+   and report the answer and tokens/second.
+```
+
 ## Profiles
 
 Set `PROFILE` in `.env`:
